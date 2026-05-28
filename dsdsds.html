@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Guía completa – AguaFressTP (TP Clase 5)</title>
+  <style>
+    @page { size: A4; margin: 20mm; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.6;
+      color: #111;
+      margin: 0;
+      padding: 0;
+    }
+    h1, h2, h3, h4 {
+      margin-top: 1.2em;
+      margin-bottom: 0.4em;
+      color: #2563EB;
+    }
+    h1 { font-size: 1.8em; }
+    h2 { font-size: 1.5em; }
+    h3 { font-size: 1.2em; }
+    pre {
+      background: #f4f4f4;
+      padding: 8px;
+      overflow-x: auto;
+      border-left: 4px solid #2563EB;
+    }
+    code {
+      font-family: Consolas, Menlo, monospace;
+      background: #efefef;
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+    .file-section { page-break-inside: avoid; margin-bottom: 30px; }
+    .file-path { font-weight: bold; background: #e2e8f0; padding: 2px 6px; border-radius: 3px; }
+    .toc { margin-bottom: 30px; }
+    .toc a { text-decoration: none; color: #2563EB; }
+    .note { font-size: 0.9em; color: #555; }
+    .highlight { background: #fff9c4; padding: 2px 4px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+<h1>Guía completa – AguaFressTP (TP Clase 5)</h1>
+<p>Resumen técnico paso a paso: arquitectura, archivos, código y cambios en cada pantalla.</p>
+<hr>
+<h2>Índice</h2>
+<div class="toc">
+  <ol>
+    <li><a href="#estructura">Estructura de carpetas y archivos</a></li>
+    <li><a href="#tema">Tema y estilos globales</a></li>
+    <li><a href="#item-card">Componente ItemCard</a></li>
+    <li><a href="#hook">Hook useItemForm</a></li>
+    <li><a href="#servicio">Servicio mock item.service.ts</a></li>
+    <li><a href="#layout">Layout y rutas _layout.tsx</a></li>
+    <li><a href="#pantalla-inicio">Pantalla de inicio index.tsx</a></li>
+    <li><a href="#listado">Pantalla de listado list.tsx</a></li>
+    <li><a href="#formulario">Pantalla de formulario form.tsx</a></li>
+    <li><a href="#resumen-cambios">Resumen de cambios realizados</a></li>
+  </ol>
+</div>
+<hr>
+<h2 id="estructura">1️⃣ Estructura de carpetas y archivos</h2>
+<pre><code>src/
+├── app/
+│   ├── _layout.tsx          # Configuración de rutas (Stack)
+│   ├── index.tsx            # Pantalla de bienvenida
+│   ├── list.tsx             # Listado de ítems
+│   ├── form.tsx             # Formulario de creación
+│   └── styles/
+│       └── index.styles.ts  # Estilos reutilizables (fuera de rutas)
+├── components/
+│   └── ItemCard.tsx         # Tarjeta visual de cada ítem
+├── constants/
+│   └── theme.ts             # Colores y espaciado (blanco‑gris)
+├── hooks/
+│   └── useItemForm.ts       # Hook de formulario con estado y validación
+├── services/
+│   └── item.service.ts      # Mock CRUD en memoria
+├── types/
+│   └── item.ts              # Tipo Item (id, title, description, priority)
+└── styles/
+    └── index.styles.ts      # Estilos compartidos (container, botones, texto)
+</code></pre>
+<hr>
+<h2 id="tema">2️⃣ Tema y estilos globales</h2>
+<p>Unifica colores y espaciado para mantener la estética “blanco‑gris”.</p>
+<pre><code>// src/constants/theme.ts
+export const theme = {
+  colors: {
+    background: '#F9FAFB',   // gris muy claro
+    surface:   '#FFFFFF',    // blanco puro
+    primary:   '#2563EB',    // azul para botones
+    text:      '#111827',    // texto principal
+    muted:     '#6B7280',    // textos secundarios
+    border:    '#E5E7EB',    // bordes
+    card:      '#FFFFFF',
+    error:     '#DC2626',
+  },
+  spacing: { xs:4, sm:8, md:12, lg:16, xl:24 },
+};
+</code></pre>
+<p>Estilos reutilizables en <code>src/styles/index.styles.ts</code>:</p>
+<pre><code>// src/styles/index.styles.ts
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+    padding: theme.spacing.lg,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  title: {
+    fontSize: 28, fontWeight: '800',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.lg,
+  },
+  welcome: {
+    fontSize: 16, color: theme.colors.text,
+    marginBottom: theme.spacing.md,
+  },
+  button: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 12, paddingHorizontal: 24,
+    borderRadius: 8, marginTop: theme.spacing.md,
+  },
+  buttonText: {
+    color: 'white', fontSize: 16, fontWeight: '600',
+  },
+});
+</code></pre>
+<hr>
+<h2 id="item-card">3️⃣ Componente ItemCard</h2>
+<p>Recibe únicamente los props que necesita; no depende del objeto completo.</p>
+<pre><code>// src/components/ItemCard.tsx
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { theme } from '@/constants/theme';
+type Props = {
+  title: string;
+  description: string;
+  priority?: 'baja' | 'media' | 'alta';
+  onPress?: () => void;
+};
+export default function ItemCard({ title, description, priority = 'media', onPress }: Props) {
+  return (
+    <Pressable onPress={onPress} style={styles.card}>
+      <View>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.description}>{description}</Text>
+        <Text style={styles.priority}>Prioridad: {priority}</Text>
+      </View>
+    </Pressable>
+  );
+}
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: theme.colors.card,
+    borderColor: theme.colors.border,
+    borderWidth: 1, borderRadius: 12,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+  },
+  title: {
+    fontSize: 16, fontWeight: '700',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.xs,
+  },
+  description: { color: theme.colors.muted, lineHeight: 20 },
+  priority: {
+    marginTop: theme.spacing.sm,
+    color: theme.colors.primary, fontWeight: '700',
+  },
+});
+</code></pre>
+<hr>
+<h2 id="hook">4️⃣ Hook useItemForm</h2>
+<p>Encapsula el estado, validación y reset del formulario.</p>
+<pre><code>// src/hooks/useItemForm.ts
+import { useMemo, useState } from 'react';
+import { Item } from '../types/item';
+export type Priority = 'baja' | 'media' | 'alta';
+export function useItemForm(initial?: Partial<Item>) {
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [priority, setPriority] = useState<Priority>(initial?.priority ?? 'media');
+  const [submitted, setSubmitted] = useState(false);
+  const titleError =
+    title.trim().length > 0 && title.trim().length < 3
+      ? 'El título debe tener al menos 3 caracteres.' : '';
+  const descriptionError =
+    description.trim().length > 0 && description.trim().length < 8
+      ? 'La descripción debe tener al menos 8 caracteres.' : '';
+  const isValid = useMemo(
+    () => !titleError && !descriptionError,
+    [titleError, descriptionError]
+  );
+  const reset = () => {
+    setTitle(''); setDescription(''); setPriority('media'); setSubmitted(false);
+  };
+  return {
+    title, description, priority, submitted,
+    setTitle, setDescription, setPriority, setSubmitted,
+    isValid, titleError, descriptionError, reset,
+  };
+}
+</code></pre>
+<hr>
+<h2 id="servicio">5️⃣ Servicio mock item.service.ts</h2>
+<p>CRUD en memoria con datos mock y simulación de latencia.</p>
+<pre><code>// src/services/item.service.ts
+import { Item } from '@/types/item';
+let itemsMock: Item[] = [
+  { id: '1', title: 'Primer ítem', description: 'Elemento de ejemplo.', priority: 'media' },
+  { id: '2', title: 'Segundo ítem', description: 'Simula un listado.', priority: 'alta' },
+];
+const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
+export async function getItems(): Promise<Item[]> {
+  await delay(200);
+  return [...itemsMock];
+}
+export async function createItem(data: Omit<Item, 'id'>): Promise<void> {
+  await delay(150);
+  itemsMock.push({ id: (Date.now() + Math.random()).toString(), ...data });
+}
+export async function updateItem(id: string, data: Partial<Item>): Promise<void> {
+  await delay(150);
+  itemsMock = itemsMock.map(i => (i.id === id ? { ...i, ...data } : i));
+}
+export async function deleteItem(id: string): Promise<void> {
+  await delay(150);
+  itemsMock = itemsMock.filter(i => i.id !== id);
+}
+</code></pre>
+<hr>
+<h2 id="layout">6️⃣ Layout y rutas _layout.tsx</h2>
+<p>Configura la navegación con Stack y define la ruta inicial.</p>
+<pre><code>// src/app/_layout.tsx
+import { Stack } from 'expo-router';
+export default function Layout() {
+  return (
+    <Stack initialRouteName="index">
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="list" options={{ title: 'Listado de Ítems' }} />
+      <Stack.Screen name="form" options={{ title: 'Crear Ítem' }} />
+    </Stack>
+  );
+}
+</code></pre>
+<hr>
+<h2 id="pantalla-inicio">7️⃣ Pantalla de inicio index.tsx</h2>
+<p>Muestra los botones de navegación usando el hook useRouter.</p>
+<pre><code>// src/app/index.tsx
+import { useRouter } from 'expo-router';
+import { Text, View, Pressable } from 'react-native';
+import { styles } from '@/styles/index.styles';
+export default function IndexScreen() {
+  const router = useRouter();
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>AguaFressTP</Text>
+      <Text style={styles.welcome}>¡Bienvenido a la app de gestión de ítems!</Text>
+      <Pressable style={styles.button} onPress={() => router.push('/list')}>
+        <Text style={styles.buttonText}>Ver Listado</Text>
+      </Pressable>
+      <Pressable style={styles.button} onPress={() => router.push('/form')}>
+        <Text style={styles.buttonText}>Crear Ítem</Text>
+      </Pressable>
+    </View>
+  );
+}
+</code></pre>
+<hr>
+<h2 id="listado">8️⃣ Pantalla de listado list.tsx</h2>
+<p>Obtiene los ítems del servicio, los muestra con ItemCard y maneja loading/error.</p>
+<pre><code>// src/app/list.tsx
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
+import { getItems } from '../services/item.service';
+import { Item } from '../types/item';
+import ItemCard from '../components/ItemCard';
+import { theme } from '../constants/theme';
+export default function ListScreen() {
+  const router = useRouter();
+  const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const loadItems = async () => {
+    try {
+      const data = await getItems();
+      setItems(data);
+    } catch (e) {
+      setError('No se pudieron cargar los ítems.');
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { loadItems(); }, []);
+  const renderItem = ({ item }: { item: Item }) => (
+    <ItemCard
+      title={item.title}
+      description={item.description}
+      priority={item.priority}
+      onPress={() => router.push(`/detail/${item.id}`)}
+    />
+  );
+  if (loading) return (
+    <View style={styles.centered}>
+      <ActivityIndicator size="large" color={theme.colors.primary} />
+    </View>
+  );
+  if (error) return (
+    <View style={styles.centered}>
+      <Text style={styles.error}>{error}</Text>
+      <TouchableOpacity onPress={loadItems} style={styles.retryBtn}>
+        <Text style={styles.retryText}>Reintentar</Text>
+      </TouchableOpacity>
+    </View>
+  );
+  return (
+    <FlatList
+      data={items}
+      keyExtractor={i => i.id}
+      renderItem={renderItem}
+      contentContainerStyle={styles.list}
+      ListEmptyComponent={<Text style={styles.empty}>No hay ítems.</Text>}
+    />
+  );
+}
+const styles = StyleSheet.create({
+  list: { padding: theme.spacing.lg, backgroundColor: theme.colors.background },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background },
+  error: { color: theme.colors.error, marginBottom: theme.spacing.sm },
+  retryBtn: { backgroundColor: theme.colors.primary, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 6 },
+  retryText: { color: 'white' },
+  empty: { textAlign: 'center', marginTop: theme.spacing.md, color: theme.colors.muted },
+});
+</code></pre>
+<hr>
+<h2 id="formulario">9️⃣ Pantalla de formulario form.tsx</h2>
+<p>Usa el hook useItemForm para controlar campos, validación y botón deshabilitado.</p>
+<pre><code>// src/app/form.tsx
+import React, { useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { createItem } from '../services/item.service';
+import { theme } from '../constants/theme';
+import { useItemForm } from '../hooks/useItemForm';
+export default function FormScreen() {
+  const router = useRouter();
+  const form = useItemForm();
+  const handleSubmit = async () => {
+    if (!form.isValid) return;
+    try {
+      await createItem({ title: form.title, description: form.description, priority: form.priority });
+      router.push('/list');
+    } catch (e) {
+      Alert.alert('Error', 'No se pudo guardar.');
+    }
+  };
+  const handleClear = () => form.reset();
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Título */}
+        <View style={styles.field}>
+          <Text style={styles.label}>Título</Text>
+          <TextInput style={[styles.input, form.titleError && styles.inputError]} placeholder="Ingrese título" value={form.title} onChangeText={form.setTitle} />
+          {form.titleError && <Text style={styles.error}>{form.titleError}</Text>}
+        </View>
+        {/* Descripción */}
+        <View style={styles.field}>
+          <Text style={styles.label}>Descripción</Text>
+          <TextInput style={[styles.textarea, form.descriptionError && styles.inputError]} placeholder="Ingrese descripción" multiline value={form.description} onChangeText={form.setDescription} />
+          <View style={styles.counterContainer}>
+            <Text style={styles.counter}>{form.description.length} / 200</Text>
+          </View>
+          {form.descriptionError && <Text style={styles.error}>{form.descriptionError}</Text>}
+        </View>
+        {/* Prioridad */}
+        <View style={styles.field}>
+          <Text style={styles.label}>Prioridad</Text>
+          <View style={styles.priorityGroup}>
+            {['baja', 'media', 'alta'].map(p => (
+              <TouchableOpacity key={p} style={[styles.priorityBtn, form.priority === p && styles.prioritySelected]} onPress={() => form.setPriority(p as any)}>
+                <Text style={[styles.priorityText, form.priority === p && styles.priorityTextSelected]}>{p}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+        {/* Botón Guardar */}
+        <TouchableOpacity style={[styles.saveBtn, (!form.isValid) && styles.disabledBtn]} onPress={handleSubmit} disabled={!form.isValid}>
+          <Text style={styles.saveText}>Guardar</Text>
+        </TouchableOpacity>
+        {/* Botón Limpiar */}
+        <TouchableOpacity style={styles.clearBtn} onPress={handleClear}>
+          <Text style={styles.clearText}>Limpiar formulario</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  content: { padding: theme.spacing.lg },
+  field: { marginBottom: theme.spacing.md },
+  label: { fontWeight: '600', marginBottom: theme.spacing.xs, color: theme.colors.text },
+  input: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: 8, padding: theme.spacing.sm, backgroundColor: theme.colors.surface, color: theme.colors.text },
+  textarea: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: 8, padding: theme.spacing.sm, minHeight: 100, backgroundColor: theme.colors.surface, textAlignVertical: 'top', color: theme.colors.text },
+  inputError: { borderColor: theme.colors.error },
+  error: { color: theme.colors.error, marginTop: theme.spacing.xs },
+  counterContainer: { alignItems: 'flex-end', marginTop: theme.spacing.xs },
+  counter: { fontSize: 12, color: theme.colors.muted },
+  priorityGroup: { flexDirection: 'row', justifyContent: 'space-around' },
+  priorityBtn: { paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 6 },
+  prioritySelected: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  priorityText: { color: theme.colors.text },
+  priorityTextSelected: { color: 'white' },
+  saveBtn: { backgroundColor: theme.colors.primary, paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
+  disabledBtn: { opacity: 0.45 },
+  saveText: { color: 'white', fontWeight: '600' },
+  clearBtn: { marginTop: theme.spacing.sm, alignItems: 'center' },
+  clearText: { color: theme.colors.primary, textDecorationLine: 'underline' },
+});
+</code></pre>
+<hr>
+<h2 id="resumen-cambios">🔟 Resumen de cambios realizados</h2>
+<ul>
+  <li><strong>Estructura</strong> – Se creó la carpeta <code>src/</code> con app, components, hooks, services, constants, types, styles.</li>
+  <li><strong>Tema</strong> – Archivo <code>theme.ts</code> con colores blanco‑gris y espaciado.</li>
+  <li><strong>ItemCard</strong> – Componente con props explícitos (title, description, priority, onPress).</li>
+  <li><strong>Hook</strong> – <code>useItemForm</code> encapsula estado, validación y reset.</li>
+  <li><strong>Servicio</strong> – <code>item.service.ts</code> mock CRUD con simulación de latencia.</li>
+  <li><strong>Rutas</strong> – <code>_layout.tsx</code> con Stack y <code>initialRouteName="index"</code>.</li>
+  <li><strong>Pantallas</strong> – <code>index.tsx</code>, <code>list.tsx</code>, <code>form.tsx</code> implementadas y conectadas.</li>
+  <li><strong>Formulario controlado</strong> – Campos con <code>value</code> y <code>onChangeText</code>, validación, botón deshabilitado, contador de caracteres, botón Limpiar.</li>
+  <li><strong>Limpieza</strong> – Se eliminó carpeta duplicada <code>app/</code> y archivo <code>index.styles.ts</code> duplicado.</li>
+  <li><strong>Impresión</strong> – Estilos CSS <code>@page</code> para A4, sin bordes de página.</li>
+</ul>
+<hr>
+<p class="note"><strong>Nota:</strong> Todo el código respeta las convenciones del TP: separación de responsabilidades (screen, component, hook, service), props tipadas, estado mínimo y feedback visible.</p>
+</body>
+</html>

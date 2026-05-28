@@ -1,0 +1,379 @@
+Aplicaciones Móviles · TP Clase 5 · React Native Página 1 
+Trabajo Práctico - Clase 5 
+Pantallas interactivas en React Native: composición, props, state, eventos y formularios controlados 
+Producto 
+Partiendo de la mini app de Clase 4, el grupo debe mejorar el 
+esperado 
+formulario y las tarjetas para que la interfaz sea controlada, 
+validada, reutilizable y mantenible.
+
+
+
+Materia: Aplicaciones Móviles · Tecnicatura Superior en Desarrollo de Software Full Stack · ITS Cipolletti 
+Modalidad sugerida: trabajo individual con revisión en pares. Duración estimada: 90 a 120 minutos. 
+Este TP no premia copiar código: evalúa si el estudiante puede explicar dónde vive el estado, qué datos viajan por props y qué evento modifica la UI.
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 2 
+1. Punto de partida 
+Este trabajo continúa la mini app creada en la clase anterior. No se empieza una aplicación nueva: se mejora la misma base para que el aprendizaje sea incremental y no una colección de ejercicios sueltos. 
+●Proyecto Expo creado con create-expo-app. 
+●Estructura con src/app, components, hooks, services, constants y types. ●Pantallas: index.tsx, list.tsx y form.tsx. 
+● Componente: ItemCard.tsx. 
+●Servicio mock: items.service.ts. 
+● Hook inicial: useWelcomeForm.ts.
+Criterio técnico La pantalla debe coordinar; el componente debe mostrar; el hook debe organizar comportamiento; el service debe aislar datos. Si 
+todo queda en form.tsx, el TP está técnicamente flojo aunque 
+compile.
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 3 
+2. Objetivos del TP 
+● Aplicar props como contrato explícito entre screen y componente. ● Usar state como memoria mínima de la interfaz. 
+● Responder a eventos del usuario mediante onChangeText y onPress. ● Construir un formulario controlado con validación simple. ● Mostrar feedback claro para error, éxito y acción deshabilitada. ● Mantener separación razonable entre screen, component, hook y service.
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 4 
+3. Estructura esperada al finalizar 
+Estructura de carpetas
+src/ 
+├─ app/ 
+│ ├─ _layout.tsx 
+│ ├─ index.tsx 
+│ ├─ list.tsx 
+│ └─ form.tsx 
+├─ components/ 
+│ ├─ ItemCard.tsx 
+│ └─ FeedbackMessage.tsx # opcional 
+├─ hooks/ 
+│ └─ useItemForm.ts 
+├─ services/ 
+│ └─ items.service.ts 
+├─ constants/ 
+│ └─ theme.ts 
+└─ types/ 
+ └─ item.ts
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 5 
+4. Actividad 1 - Mejorar ItemCard con props 
+Modificá ItemCard para que no dependa necesariamente de recibir todo el objeto item. El componente debe expresar claramente qué información necesita. 
+src/components/ItemCard.tsx
+import { Pressable, Text, StyleSheet } from 'react-native'; 
+import { theme } from '@/constants/theme'; 
+type Props = { 
+ title: string; 
+ description: string; 
+ priority?: 'baja' | 'media' | 'alta'; 
+ onPress?: () => void; 
+}; 
+export function ItemCard({ title, description, priority = 'media', onPress }: Props) {  return ( 
+ <Pressable onPress={onPress} style={styles.card}> 
+ <Text style={styles.title}>{title}</Text> 
+ <Text style={styles.description}>{description}</Text> 
+ <Text style={styles.priority}>Prioridad: {priority}</Text> 
+ </Pressable> 
+ ); 
+} 
+const styles = StyleSheet.create({ 
+ card: { 
+ backgroundColor: theme.colors.card, 
+ borderColor: theme.colors.border, 
+ borderWidth: 1, 
+ borderRadius: 12, 
+ padding: theme.spacing.md, 
+ marginBottom: theme.spacing.sm, 
+ }, 
+ title: { 
+ fontSize: 16, 
+ fontWeight: '700', 
+ color: theme.colors.text, 
+ marginBottom: theme.spacing.xs, 
+ }, 
+ description: { 
+ color: theme.colors.muted, 
+ lineHeight: 20, 
+ }, 
+ priority: { 
+ marginTop: theme.spacing.sm, 
+ color: theme.colors.primary, 
+ fontWeight: '700', 
+ }, 
+});
+
+
+
+Pregunta para 
+¿Por qué title, description y priority son mejores como contrato 
+responder 
+explícito que pasar cualquier objeto sin pensar?
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 6 
+5. Actividad 2 - Actualizar el tipo Item 
+Agregá prioridad al modelo de datos. Esto obliga a pensar que una UI no vive aislada: cuando cambia el dato, cambian service, props y render. 
+src/types/item.ts 
+export type Item = { 
+ id: string; 
+ title: string; 
+ description: string; 
+ priority: 'baja' | 'media' | 'alta'; 
+};
+
+
+
+Luego actualizá el mock service para incluir la propiedad priority. 
+src/services/items.service.ts · fragmento
+const itemsMock: Item[] = [ 
+ { 
+ id: '1', 
+ title: 'Primer ítem', 
+ description: 'Elemento de ejemplo para la clase.', 
+ priority: 'media', 
+ }, 
+ { 
+ id: '2', 
+ title: 'Segundo ítem', 
+ description: 'Permite simular un listado simple.', 
+ priority: 'alta', 
+ }, 
+];
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 7 
+6. Actividad 3 - Crear un hook de formulario más completo 
+Reemplazá useWelcomeForm por un hook más orientado al caso de uso del formulario. El hook debe manejar valores, validación derivada y limpieza. 
+src/hooks/useItemForm.ts 
+import { useMemo, useState } from 'react'; 
+export type Priority = 'baja' | 'media' | 'alta'; 
+export function useItemForm() { 
+ const [title, setTitle] = useState(''); 
+ const [description, setDescription] = useState(''); 
+ const [priority, setPriority] = useState<Priority>('media'); 
+ const [submitted, setSubmitted] = useState(false); 
+ const titleError = title.trim().length < 3 ? 'El título debe tener al menos 3 caracteres.' : '';  const descriptionError = description.trim().length < 8 ? 'La descripción debe tener al menos 8 caracteres.' : '';
+ const isValid = useMemo(() => { 
+ return !titleError && !descriptionError; 
+ }, [titleError, descriptionError]); 
+ function reset() { 
+ setTitle(''); 
+ setDescription(''); 
+ setPriority('media'); 
+ setSubmitted(false); 
+ } 
+ return { 
+ title, 
+ description, 
+ priority, 
+ submitted, 
+ titleError, 
+ descriptionError, 
+ isValid, 
+ setTitle, 
+ setDescription, 
+ setPriority, 
+ setSubmitted, 
+ reset, 
+ }; 
+}
+
+
+
+Cuidado titleError e isValid se derivan del estado. No hace falta guardarlos como estado independiente.
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 8 
+7. Actividad 4 - Controlar TextInput desde el hook 
+En form.tsx, usá el hook para controlar los campos. El objetivo es que value represente el estado actual y onChangeText actualice ese estado. 
+src/app/form.tsx · fragmento de imports y hook
+import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native'; 
+import { useItemForm } from '@/hooks/useItemForm'; 
+import { createItem } from '@/services/items.service'; 
+import { theme } from '@/constants/theme'; 
+export default function FormScreen() { 
+ const form = useItemForm(); 
+ async function handleSubmit() { 
+ if (!form.isValid) return; 
+ await createItem({ 
+ title: form.title, 
+ description: form.description, 
+ priority: form.priority, 
+ }); 
+ form.setSubmitted(true); 
+ form.reset(); 
+ }
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 9 
+8. Actividad 5 - Renderizar formulario controlado 
+src/app/form.tsx · JSX principal 
+return ( 
+ <View style={styles.container}> 
+ <Text style={styles.title}>Formulario controlado</Text> 
+ <TextInput 
+ placeholder="Título" 
+ value={form.title} 
+ onChangeText={form.setTitle} 
+ style={styles.input} 
+ /> 
+ {form.titleError ? <Text style={styles.error}>{form.titleError}</Text> : null} 
+ <TextInput 
+ placeholder="Descripción" 
+ value={form.description} 
+ onChangeText={form.setDescription} 
+ style={[styles.input, styles.textarea]} 
+ multiline 
+ /> 
+ {form.descriptionError ? <Text style={styles.error}>{form.descriptionError}</Text> : null} 
+ <Pressable 
+ disabled={!form.isValid} 
+ style={[styles.button, !form.isValid && styles.buttonDisabled]} 
+ onPress={handleSubmit} 
+ > 
+ <Text style={styles.buttonText}>Guardar</Text> 
+ </Pressable> 
+ </View> 
+);
+
+
+
+El botón no debería estar activo si el formulario está incompleto. Esta es una validación de experiencia de usuario, no una garantía de seguridad.
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 10 
+9. Actividad 6 - Agregar estilos faltantes 
+src/app/form.tsx · estilos sugeridos
+const styles = StyleSheet.create({ 
+ container: { 
+ flex: 1, 
+ padding: 16, 
+ backgroundColor: theme.colors.background, 
+ }, 
+ title: { 
+ fontSize: 22, 
+ fontWeight: '800', 
+ color: theme.colors.text, 
+ marginBottom: 16, 
+ }, 
+ input: { 
+ backgroundColor: 'white', 
+ borderColor: theme.colors.border, 
+ borderWidth: 1, 
+ borderRadius: 12, 
+ padding: 12, 
+ marginBottom: 6, 
+ }, 
+ textarea: { 
+ minHeight: 110, 
+ textAlignVertical: 'top', 
+ }, 
+ error: { 
+ color: '#dc2626', 
+ marginBottom: 10, 
+ fontSize: 13, 
+ }, 
+ button: { 
+ backgroundColor: theme.colors.primary, 
+ paddingVertical: 14, 
+ borderRadius: 12, 
+ marginTop: 8, 
+ }, 
+ buttonDisabled: { 
+ opacity: 0.45, 
+ }, 
+ buttonText: { 
+ color: 'white', 
+ textAlign: 'center', 
+ fontWeight: '700', 
+ }, 
+});
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 11 
+10. Actividad 7 - Actualizar listado 
+En list.tsx, ajustá el uso de ItemCard para pasar props explícitas. 
+src/app/list.tsx · renderItem
+<FlatList 
+ data={items} 
+ keyExtractor={(item) => item.id} 
+ renderItem={({ item }) => ( 
+ <ItemCard 
+ title={item.title} 
+ description={item.description} 
+ priority={item.priority} 
+ /> 
+ )} 
+/>
+
+
+
+Pregunta de 
+¿Qué mejora este cambio respecto de pasar directamente item 
+revisión 
+completo al componente?
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 12 
+11. Ejercicio autónomo 
+Una vez terminada la práctica guiada, realizá este ejercicio sin copiar directamente de la guía. 
+● Agregar contador de caracteres debajo del campo descripción. 
+● Mostrar el texto: “X caracteres”. 
+●Si la descripción tiene menos de 8 caracteres, el contador debe mostrarse junto al mensaje de error. 
+● Agregar un botón “Limpiar formulario” que ejecute form.reset(). 
+● Crear un componente opcional FeedbackMessage para mostrar errores o mensajes de éxito.
+Nivel esperado No alcanza con que aparezca el contador. Debe estar correctamente conectado al state y no debe duplicar información 
+innecesaria.
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 13 
+12. Preguntas obligatorias para entregar ●¿Qué diferencia hay entre props y state? 
+●¿Por qué isValid puede ser estado derivado y no necesita useState propio? ●¿Qué ventaja aporta el hook useItemForm? 
+●¿Qué responsabilidad conserva FormScreen después del refactor? ●¿Qué pasaría si toda la lógica quedara en form.tsx?
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 14 
+13. Criterios de evaluación
+Criterio 
+Indicador
+Funcionalidad 
+La app compila, navega y permite usar el formulario controlado.
+Props 
+ItemCard recibe props claras y tipadas. No hay contrato ambiguo.
+State 
+Se usa estado mínimo. No hay duplicación innecesaria.
+Eventos 
+onPress y onChangeText tienen funciones claras y rastreables.
+Formulario 
+Campos controlados, validación, botón deshabilitado y feedback visible.
+Arquitectura 
+Se mantiene separación entre screen, component, hook y service.
+Explicación 
+El estudiante puede justificar decisiones, no solo mostrar resultado.
+
+
+
+ITS Cipolletti · Trabajo práctico incremental 
+Aplicaciones Móviles · TP Clase 5 · React Native Página 15 
+14. Cierre 
+Este TP prepara la Clase 6. Una vez que las pantallas responden correctamente a props, state y eventos, la navegación puede trabajarse como flujo real del producto y no como simple cambio visual entre archivos. 
+Idea final Primero se aprende a hacer una pantalla viva y mantenible. Después se aprende a conectarla con un flujo de navegación 
+profesional. El orden importa.
+
+
+
+Fuentes de referencia: React Documentation, React Native Documentation, Expo Router Documentation, currícula ITS y materiales previos de Aplicaciones Móviles.
+ITS Cipolletti · Trabajo práctico incremental 

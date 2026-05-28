@@ -1,0 +1,24 @@
+Trabajo practico AguaFressTP. 
+MAteria DEsarrollo movil
+
+idea: Plataforma de servicio que brinda un espacio digital estilo market place hibrido, donde los vendedores solicitan la alta como tal, son autorizados por un admin (nosotros) 
+para que a travez de un qr inviten a sus clientes (cartera de clientes fija y propia) a ver sus productos, precios, y puedan solicitar via movil reposicipón de productos 
+de manera virtual. Es decir que cada cliente solicita a su vendedor o proveedor de productos que les sea llevado productos que vende a sus casas.
+El cliente compra online o repone productos del vendedor anfitrion y el vendedor programa la ruta de entregas al dia siguiente. De esta manera se trata de resolver la problematica de
+que los vendedores pasen a visitar a sus clientes de manera programa sistemática en momentos en que su cliente no necesita reposición de productos, evitando viajes inutiles
+y costos de trasnportes. 
+
+requerimientos funcionales:
+ 1- vista del vendedor: 
+ ->  productos, carga de productos con precios, descripción, fotos, y stock.
+ ->  pedidos: confirmados, pdtes de entrega, entregados.
+ ->  
+
+ 2- Vista del comprador: 
+ -> nombre de vendedor anfitrion.
+ -> vista de los productos, precios, stock, (con fotos, descripción) boton de agregar a carrito con cantidad de pedir botones + y - y boton agregar al carrito.
+ -> carrito: resumen de pedido, suma de total a pagar, boton de confirmar pedido. (esto solo genera confirmación de pedido para repartir y siempre se paga en destino).
+ -> pedido: pedidos entregados, pdtes->historial.
+
+ Requerimientos no funcionales
+ -> react native expo go sdk 54.

@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Guía completa – AguaFressTP (TP Clase 5)</title>
+  <style>
+    @page { size: A4; margin: 20mm; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.6;
+      color: #111;
+      margin: 0;
+      padding: 16px;
+    }
+    h1, h2, h3, h4 {
+      margin-top: 1.4em;
+      margin-bottom: 0.4em;
+      color: #2563EB;
+    }
+    h1 { font-size: 1.8em; }
+    h2 { font-size: 1.5em; }
+    h3 { font-size: 1.2em; }
+    pre {
+      background: #f4f4f4;
+      padding: 8px;
+      overflow-x: auto;
+      border-left: 4px solid #2563EB;
+      font-size: 13px;
+    }
+    code {
+      font-family: Consolas, Menlo, monospace;
+      background: #efefef;
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+    .file-section {
+      page-break-inside: avoid;
+      margin-bottom: 30px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 20px;
+    }
+    .file-path {
+      font-weight: bold;
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .toc { margin-bottom: 30px; }
+    .toc a { text-decoration: none; color: #2563EB; }
+    .note { font-size: 0.9em; color: #555; }
+    .highlight { background: #fff9c4; padding: 2px 4px; border-radius: 3px; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+    th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+    th { background: #e2e8f0; }
+    .concept-box {
+      background: #e8f4fd;
+      border-left: 4px solid #2563EB;
+      padding: 8px 12px;
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Guía completa de aprendizaje – AguaFressTP</h1>
+<p><strong>Materia:</strong> Aplicaciones Móviles · TP Clase 5 · React Native · Expo SDK 54</p>
+<p>Documento generado como guía de estudio. Incluye la estructura, el código completo de cada archivo y la explicación detallada de cada línea importante.</p>
+
+<hr>
+
+<h2>📑 Índice</h2>
+<div class="toc">
+  <ol>
+    <li><a href="#estructura">Estructura de carpetas</a></li>
+    <li><a href="#theme"><code>theme.ts</code> – Tema centralizado</a></li>
+    <li><a href="#item-card"><code>ItemCard.tsx</code> – Componente de tarjeta</a></li>
+    <li><a href="#hook"><code>useItemForm.ts</code> – Hook de formulario</a></li>
+    <li><a href="#servicio"><code>item.service.ts</code> – Servicio mock</a></li>
+    <li><a href="#layout"><code>_layout.tsx</code> – Configuración de rutas</a></li>
+    <li><a href="#index"><code>index.tsx</code> – Pantalla de inicio</a></li>
+    <li><a href="#list"><code>list.tsx</code> – Pantalla de listado</a></li>
+    <li><a href="#form"><code>form.tsx</code> – Pantalla de formulario</a></li>
+    <li><a href="#styles"><code>styles/index.styles.ts</code> – Estilos globales</a></li>
+    <li><a href="#conceptos">Conceptos clave de React Native</a></li>
+    <li><a href="#preguntas">Preguntas del TP</a></li>
+  </ol>
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- 1. ESTRUCTURA -->
+<!-- ============================================================ -->
+<h2 id="estructura">1️⃣ Estructura de carpetas</h2>
+<p>El proyecto sigue la arquitectura de Expo Router con separación de responsabilidades:</p>
+
+<pre>
+src/
+├── app/                     # Pantallas (screens) + layout
+│   ├── _layout.tsx          #   Define rutas del Stack
+│   ├── index.tsx            #   Pantalla de inicio (botones)
+│   ├── list.tsx             #   Listado de ítems
+│   └── form.tsx             #   Formulario controlado
+│
+├── components/
+│   └── ItemCard.tsx         # Componente visual reutilizable
+│
+├── constants/
+│   └── theme.ts             # Colores y espaciado centralizados
+│
+├── hooks/
+│   └── useItemForm.ts       # Hook con estado y validación
+│
+├── services/
+│   └── item.service.ts      # Mock CRUD en memoria
+│
+├── styles/
+│   └── index.styles.ts      # Estilos globales (container, buttons, text)
+│
+└── types/
+    └── item.ts              # Tipo Item (id, title, description, priority)
+</pre>
+
+<div class="concept-box">
+  <strong>📌 Separación de responsabilidades:</strong><br>
+  <strong>Screen</strong> → coordina la UI y la navegación.<br>
+  <strong>Component</strong> → solo renderiza (no sabe de servicios ni estado global).<br>
+  <strong>Hook</strong> → organiza el comportamiento (estado, validación).<br>
+  <strong>Service</strong> → aísla los datos (mock o API).
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<!-- 2. THEME -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="theme">2️⃣ <span class="file-path">src/constants/theme.ts</span> – Tema centralizado</h2>
+
+<p><strong>¿Qué es?</strong> Un objeto que define los colores y medidas que se usan en toda la app. Así, si querés cambiar el color de fondo, lo hacés en 1 solo lugar.</p>
+
+<pre><code>export const theme = {
+  colors: {
+    background: '#F9FAFB',   // Fondo de pantallas (gris muy claro)
+    surface:   '#FFFFFF',    // Fondo de tarjetas e inputs (blanco)
+    primary:   '#2563EB',    // Botones, enlaces, acentos (azul)
+    text:      '#111827',    // Títulos y texto principal (casi negro)
+    muted:     '#6B7280',    // Texto secundario (gris medio)
+    border:    '#E5E7EB',    // Bordes de inputs y tarjetas (gris claro)
+    card:      '#FFFFFF',    // Fondo de ItemCard
+    error:     '#DC2626',    // Mensajes de error (rojo)
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+  },
+};</code></pre>
+
+<p><strong>Cómo se usa:</strong></p>
+<pre><code>// En cualquier StyleSheet
+import { theme } from '@/constants/theme';
+
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: theme.colors.background,
+    padding: theme.spacing.lg,
+  },
+});</code></pre>
+</div>
+
+<!-- ============================================================ -->
+<!-- 3. ITEM CARD -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="item-card">3️⃣ <span class="file-path">src/components/ItemCard.tsx</span> – Componente de tarjeta</h2>
+
+<p><strong>Propósito:</strong> Mostrar un ítem (título, descripción, prioridad) dentro de una tarjeta.</p>
+
+<pre><code>import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { theme } from '@/constants/theme';
+
+// 👇 Props tipados — es el CONTRATO entre la pantalla y el componente
+type Props = {
+  title: string;                   // texto del título (obligatorio)
+  description: string;             // texto de descripción (obligatorio)
+  priority?: 'baja' | 'media' | 'alta';   // prioridad (opcional, default 'media')
+  onPress?: () => void;            // función al presionar (opcional)
+};
+
+export default function ItemCard({
+  title,
+  description,
+  priority = 'media',  // valor por defecto si no se pasa
+  onPress,
+}: Props) {
+  return (
+    <Pressable onPress={onPress} style={styles.card}>
+      <View>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.description}>{description}</Text>
+        <Text style={styles.priority}>Prioridad: {priority}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: theme.colors.card,
+    borderColor: theme.colors.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.xs,
+  },
+  description: {
+    color: theme.colors.muted,
+    lineHeight: 20,
+  },
+  priority: {
+    marginTop: theme.spacing.sm,
+    color: theme.colors.primary,
+    fontWeight: '700',
+  },
+});</code></pre>
+
+<table>
+  <tr><th>Parte del código</th><th>Explicación</th></tr>
+  <tr><td><code>type Props = { … }</code></td><td>Define qué props acepta el componente y su tipo. Esto es el <strong>contrato explícito</strong>.</td></tr>
+  <tr><td><code>priority = 'media'</code></td><td>Si la pantalla no pasa <code>priority</code>, se usa 'media' automáticamente.</td></tr>
+  <tr><td><code>&lt;Pressable onPress={onPress}&gt;</code></td><td>Componente que detecta toques. Si se pasa <code>onPress</code>, la tarjeta se vuelve clickeable.</td></tr>
+  <tr><td><code>StyleSheet.create({…})</code></td><td>Crea los estilos una vez (mejor rendimiento que estilos en línea).</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<!-- 4. HOOK -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="hook">4️⃣ <span class="file-path">src/hooks/useItemForm.ts</span> – Hook de formulario</h2>
+
+<p><strong>Propósito:</strong> Encapsular TODO el estado del formulario (valores, validación, reset). La pantalla solo llama al hook y usa lo que devuelve.</p>
+
+<pre><code>import { useMemo, useState } from 'react';
+import { Item } from '../types/item';
+
+export type Priority = 'baja' | 'media' | 'alta';
+
+export function useItemForm(initial?: Partial&lt;Item&gt;) {
+  // ============ 1. ESTADO MÍNIMO ============
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [priority, setPriority] = useState&lt;Priority&gt;(initial?.priority ?? 'media');
+  const [submitted, setSubmitted] = useState(false);
+
+  // ============ 2. ESTADO DERIVADO ============
+  // titleError y descriptionError NO se guardan con useState.
+  // Se CALCULAN a partir de title/description.
+  const titleError =
+    title.trim().length > 0 && title.trim().length < 3
+      ? 'El título debe tener al menos 3 caracteres.'
+      : '';
+  const descriptionError =
+    description.trim().length > 0 && description.trim().length < 8
+      ? 'La descripción debe tener al menos 8 caracteres.'
+      : '';
+
+  // isValid también es DERIVADO: se calcula si no hay errores
+  const isValid = useMemo(
+    () => !titleError && !descriptionError,
+    [titleError, descriptionError]
+  );
+
+  // ============ 3. FUNCIONES ============
+  const reset = () => {
+    setTitle('');
+    setDescription('');
+    setPriority('media');
+    setSubmitted(false);
+  };
+
+  // ============ 4. EXPORT ============
+  return {
+    // valores
+    title, description, priority, submitted,
+    // setters
+    setTitle, setDescription, setPriority, setSubmitted,
+    // validación
+    isValid, titleError, descriptionError,
+    // utilidad
+    reset,
+  };
+}</code></pre>
+
+<table>
+  <tr><th>Concepto</th><th>Explicación</th></tr>
+  <tr><td><code>useState('')</code></td><td>Crea una variable de estado. El hook comienza con valores vacíos.</td></tr>
+  <tr><td><code>titleError</code> (sin useState)</td><td>Se calcula según el valor de <code>title</code>. No hace falta guardarlo como estado porque se recalcula automáticamente en cada render.</td></tr>
+  <tr><td><code>useMemo</code></td><td>Memoiza <code>isValid</code>: solo se recalcula si cambian los errores. Mejora rendimiento.</td></tr>
+  <tr><td><code>reset()</code></td><td>Limpia todos los valores (lo usa el botón "Limpiar formulario").</td></tr>
+  <tr><td><code>return { … }</code></td><td>Devuelve todo lo que la pantalla necesita. La pantalla NO toca el estado directamente.</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<!-- 5. SERVICIO -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="servicio">5️⃣ <span class="file-path">src/services/item.service.ts</span> – Servicio mock</h2>
+
+<p><strong>Propósito:</strong> Simular una base de datos. Provee funciones CRUD asíncronas.</p>
+
+<pre><code>import { Item } from '@/types/item';
+
+// Array interno que actúa como "base de datos"
+let itemsMock: Item[] = [
+  { id: '1', title: 'Primer ítem', description: 'Elemento de ejemplo.', priority: 'media' },
+  { id: '2', title: 'Segundo ítem', description: 'Simula un listado.', priority: 'alta' },
+];
+
+// Función helper: simula latencia de red
+const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
+
+// ============ CRUD ============
+
+// Obtener todos los ítems
+export async function getItems(): Promise&lt;Item[]&gt; {
+  await delay(200);
+  return [...itemsMock]; // devuelve COPIA (no se puede mutar desde afuera)
+}
+
+// Crear un nuevo ítem
+export async function createItem(data: Omit&lt;Item, 'id'&gt;): Promise&lt;void&gt; {
+  await delay(150);
+  const newItem: Item = {
+    id: (Date.now() + Math.random()).toString(), // genera ID único
+    ...data,
+  };
+  itemsMock.push(newItem);
+}
+
+// Actualizar parcialmente un ítem
+export async function updateItem(id: string, data: Partial&lt;Item&gt;): Promise&lt;void&gt; {
+  await delay(150);
+  itemsMock = itemsMock.map(i => (i.id === id ? { ...i, ...data } : i));
+}
+
+// Eliminar un ítem por ID
+export async function deleteItem(id: string): Promise&lt;void&gt; {
+  await delay(150);
+  itemsMock = itemsMock.filter(i => i.id !== id);
+}</code></pre>
+
+<table>
+  <tr><th>Función</th><th>Explicación</th></tr>
+  <tr><td><code>getItems()</code></td><td>Devuelve una copia del array. Así nadie puede modificar los datos internos accidentalmente.</td></tr>
+  <tr><td><code>createItem(data)</code></td><td>Genera un ID con timestamp + random, y agrega el nuevo ítem al array mock.</td></tr>
+  <tr><td><code>updateItem(id, data)</code></td><td>Busca el ítem por ID y reemplaza solo los campos que se pasan (merge parcial).</td></tr>
+  <tr><td><code>deleteItem(id)</code></td><td>Filtra el array excluyendo el ítem con ese ID.</td></tr>
+  <tr><td><code>delay(ms)</code></td><td>Simula la latencia de una API real. Así la UI puede mostrar loading.</td></tr>
+  <tr><td><code>async / await</code></td><td>Todas las funciones son asíncronas → se pueden reemplazar por llamadas HTTP sin modificar la UI.</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<!-- 6. LAYOUT -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="layout">6️⃣ <span class="file-path">src/app/_layout.tsx</span> – Configuración de rutas</h2>
+
+<p><strong>Propósito:</strong> Definir qué pantallas existen y cuál se muestra primero.</p>
+
+<pre><code>import { Stack } from 'expo-router';
+
+export default function Layout() {
+  return (
+    &lt;Stack initialRouteName="index"&gt;
+      &lt;Stack.Screen name="index" options={{ headerShown: false }} /&gt;
+      &lt;Stack.Screen name="list"  options={{ title: 'Listado de Ítems' }} /&gt;
+      &lt;Stack.Screen name="form"  options={{ title: 'Crear Ítem' }} /&gt;
+    &lt;/Stack&gt;
+  );
+}</code></pre>
+
+<table>
+  <tr><th>Propiedad</th><th>Explicación</th></tr>
+  <tr><td><code>initialRouteName="index"</code></td><td>Al abrir la app, la primera pantalla es <code>index.tsx</code>.</td></tr>
+  <tr><td><code>&lt;Stack.Screen name="index"&gt;</code></td><td>Registra la pantalla. El <code>name</code> debe coincidir con el nombre del archivo (sin extensión).</td></tr>
+  <tr><td><code>headerShown: false</code></td><td>Oculta la barra de navegación superior en la pantalla de inicio.</td></tr>
+  <tr><td><code>title: 'Crear Ítem'</code></td><td>Texto que aparece en la barra de navegación cuando se visita esa pantalla.</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<!-- 7. INDEX -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="index">7️⃣ <span class="file-path">src/app/index.tsx</span> – Pantalla de inicio</h2>
+
+<p><strong>Propósito:</strong> Mostrar un saludo y dos botones para navegar al listado o al formulario.</p>
+
+<pre><code>import { useRouter } from 'expo-router';
+import { Text, View, Pressable } from 'react-native';
+import { styles } from '@/styles/index.styles';
+
+export default function IndexScreen() {
+  const router = useRouter();
+
+  return (
+    &lt;View style={styles.container}&gt;
+      &lt;Text style={styles.title}&gt;AguaFressTP&lt;/Text&gt;
+      &lt;Text style={styles.welcome}&gt;¡Bienvenido a la app de gestión de ítems!&lt;/Text&gt;
+
+      &lt;Pressable style={styles.button} onPress={() => router.push('/list')}&gt;
+        &lt;Text style={styles.buttonText}&gt;Ver Listado&lt;/Text&gt;
+      &lt;/Pressable&gt;
+
+      &lt;Pressable style={styles.button} onPress={() => router.push('/form')}&gt;
+        &lt;Text style={styles.buttonText}&gt;Crear Ítem&lt;/Text&gt;
+      &lt;/Pressable&gt;
+    &lt;/View&gt;
+  );
+}</code></pre>
+
+<table>
+  <tr><th>Parte</th><th>Explicación</th></tr>
+  <tr><td><code>useRouter()</code></td><td>Hook de Expo Router que permite navegar entre pantallas mediante <code>router.push()</code>.</td></tr>
+  <tr><td><code>router.push('/list')</code></td><td>Navega a la ruta <code>/list</code> → abre <code>list.tsx</code>.</td></tr>
+  <tr><td><code>router.push('/form')</code></td><td>Navega a la ruta <code>/form</code> → abre <code>form.tsx</code>.</td></tr>
+  <tr><td><code>styles.button</code></td><td>Estilos importados desde <code>styles/index.styles.ts</code>.</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<!-- 8. LIST -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="list">8️⃣ <span class="file-path">src/app/list.tsx</span> – Pantalla de listado</h2>
+
+<p><strong>Propósito:</strong> Obtener los ítems del servicio, mostrarlos con <code>ItemCard</code>, y manejar los estados de carga y error.</p>
+
+<pre><code>import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
+
+import { getItems } from '../services/item.service';
+import { Item } from '../types/item';
+import ItemCard from '../components/ItemCard';
+import { theme } from '../constants/theme';
+
+export default function ListScreen() {
+  const router = useRouter();
+
+  // ============ ESTADOS ============
+  const [items, setItems] = useState&lt;Item[]&gt;([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+
+  // ============ CARGA DE DATOS ============
+  const loadItems = async () => {
+    try {
+      const data = await getItems();
+      setItems(data);
+    } catch (e) {
+      setError('No se pudieron cargar los ítems.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadItems(); }, []); // se ejecuta 1 vez al montar
+
+  // ============ RENDER DE CADA ÍTEM ============
+  const renderItem = ({ item }: { item: Item }) => (
+    &lt;ItemCard
+      title={item.title}
+      description={item.description}
+      priority={item.priority}
+      onPress={() => router.push(`/detail/${item.id}`)} /&gt;
+  );
+
+  // ============ RENDER CONDICIONAL ============
+  if (loading) return (
+    &lt;View style={styles.centered}&gt;
+      &lt;ActivityIndicator size="large" color={theme.colors.primary} /&gt;
+    &lt;/View&gt;
+  );
+
+  if (error) return (
+    &lt;View style={styles.centered}&gt;
+      &lt;Text style={styles.error}&gt;{error}&lt;/Text&gt;
+      &lt;TouchableOpacity onPress={loadItems} style={styles.retryBtn}&gt;
+        &lt;Text style={styles.retryText}&gt;Reintentar&lt;/Text&gt;
+      &lt;/TouchableOpacity&gt;
+    &lt;/View&gt;
+  );
+
+  return (
+    &lt;FlatList
+      data={items}
+      keyExtractor={i => i.id}
+      renderItem={renderItem}
+      contentContainerStyle={styles.list}
+      ListEmptyComponent={&lt;Text style={styles.empty}&gt;No hay ítems.&lt;/Text&gt;}
+    /&gt;
+  );
+}
+
+const styles = StyleSheet.create({...});</code></pre>
+
+<table>
+  <tr><th>Parte</th><th>Explicación</th></tr>
+  <tr><td><code>useEffect(() => { loadItems(); }, [])</code></td><td>Se ejecuta UNA SOLA VEZ cuando la pantalla se monta. Llama a <code>getItems()</code> para traer los datos.</td></tr>
+  <tr><td><code>loading / error / items</code></td><td>Tres estados: cargando, con error, o con datos.</td></tr>
+  <tr><td><code>FlatList</code></td><td>Componente que renderiza solo los elementos visibles (eficiente para listas largas).</td></tr>
+  <tr><td><code>renderItem</code></td><td>Función que recibe cada ítem y devuelve el JSX a mostrar.</td></tr>
+  <tr><td><code>ItemCard con props explícitos</code></td><td>Pasa title, description, priority individualmente (no el objeto item entero).</td></tr>
+  <tr><td><code>ListEmptyComponent</code></td><td>Texto que se muestra si el array está vacío.</td></tr>
+  <tr><td><code>error + botón Reintentar</code></td><td>Si falla la carga, permite reintentar sin salir de la pantalla.</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<!-- 9. FORM -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="form">9️⃣ <span class="file-path">src/app/form.tsx</span> – Pantalla de formulario</h2>
+
+<p><strong>Propósito:</strong> Mostrar un formulario controlado que usa el hook <code>useItemForm</code>. Al enviar, llama al servicio y navega al listado.</p>
+
+<pre><code>import React from 'react';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { createItem } from '../services/item.service';
+import { theme } from '../constants/theme';
+import { useItemForm } from '../hooks/useItemForm';
+
+export default function FormScreen() {
+  const router = useRouter();
+
+  // 👇 El hook DELEGA todo el estado y validación
+  const form = useItemForm();
+
+  const handleSubmit = async () => {
+    if (!form.isValid) return;
+    try {
+      await createItem({
+        title: form.title,
+        description: form.description,
+        priority: form.priority,
+      });
+      router.push('/list');
+    } catch (e) {
+      Alert.alert('Error', 'No se pudo guardar.');
+    }
+  };
+
+  const handleClear = () => form.reset();
+
+  return (
+    &lt;KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}&gt;
+      &lt;ScrollView contentContainerStyle={styles.content}&gt;
+
+        {/* ===== TÍTULO ===== */}
+        &lt;View style={styles.field}&gt;
+          &lt;Text style={styles.label}&gt;Título&lt;/Text&gt;
+          &lt;TextInput
+            style={[styles.input, form.titleError && styles.inputError]}
+            placeholder="Ingrese título"
+            value={form.title}
+            onChangeText={form.setTitle}
+          /&gt;
+          {form.titleError && &lt;Text style={styles.error}&gt;{form.titleError}&lt;/Text&gt;}
+        &lt;/View&gt;
+
+        {/* ===== DESCRIPCIÓN ===== */}
+        &lt;View style={styles.field}&gt;
+          &lt;Text style={styles.label}&gt;Descripción&lt;/Text&gt;
+          &lt;TextInput
+            style={[styles.textarea, form.descriptionError && styles.inputError]}
+            placeholder="Ingrese descripción"
+            multiline
+            value={form.description}
+            onChangeText={form.setDescription}
+          /&gt;
+          {/* 👇 CONTADOR DE CARACTERES */}
+          &lt;View style={styles.counterContainer}&gt;
+            &lt;Text style={styles.counter}&gt;{form.description.length} / 200&lt;/Text&gt;
+          &lt;/View&gt;
+          {form.descriptionError && &lt;Text style={styles.error}&gt;{form.descriptionError}&lt;/Text&gt;}
+        &lt;/View&gt;
+
+        {/* ===== PRIORIDAD ===== */}
+        &lt;View style={styles.field}&gt;
+          &lt;Text style={styles.label}&gt;Prioridad&lt;/Text&gt;
+          &lt;View style={styles.priorityGroup}&gt;
+            {['baja', 'media', 'alta'].map(p => (
+              &lt;TouchableOpacity
+                key={p}
+                style={[styles.priorityBtn, form.priority === p && styles.prioritySelected]}
+                onPress={() => form.setPriority(p as any)}
+              &gt;
+                &lt;Text style={[styles.priorityText, form.priority === p && styles.priorityTextSelected]}&gt;{p}&lt;/Text&gt;
+              &lt;/TouchableOpacity&gt;
+            ))}
+          &lt;/View&gt;
+        &lt;/View&gt;
+
+        {/* ===== BOTONES ===== */}
+        &lt;TouchableOpacity
+          style={[styles.saveBtn, !form.isValid && styles.disabledBtn]}
+          onPress={handleSubmit}
+          disabled={!form.isValid}
+        &gt;
+          &lt;Text style={styles.saveText}&gt;Guardar&lt;/Text&gt;
+        &lt;/TouchableOpacity&gt;
+
+        &lt;TouchableOpacity style={styles.clearBtn} onPress={handleClear}&gt;
+          &lt;Text style={styles.clearText}&gt;Limpiar formulario&lt;/Text&gt;
+        &lt;/TouchableOpacity&gt;
+
+      &lt;/ScrollView&gt;
+    &lt;/KeyboardAvoidingView&gt;
+  );
+}
+
+const styles = StyleSheet.create({...});</code></pre>
+
+<table>
+  <tr><th>Parte</th><th>Explicación</th></tr>
+  <tr><td><code>form = useItemForm()</code></td><td>El hook provee title, description, priority, errores, isValid y reset. La pantalla NO tiene estado propio.</td></tr>
+  <tr><td><code>value={form.title}</code></td><td>El valor del input viene del hook (controlado).</td></tr>
+  <tr><td><code>onChangeText={form.setTitle}</code></td><td>Al escribir, se actualiza el estado del hook.</td></tr>
+  <tr><td><code>form.titleError</code></td><td>Se muestra el error si existe. El error se deriva del hook.</td></tr>
+  <tr><td><code>form.description.length / 200</code></td><td>Contador de caracteres en tiempo real. Se calcula directamente del valor de description.</td></tr>
+  <tr><td><code>disabled={!form.isValid}</code></td><td>El botón se deshabilita si hay errores de validación.</td></tr>
+  <tr><td><code>form.reset()</code></td><td>Limpia todos los campos del formulario.</td></tr>
+  <tr><td><code>KeyboardAvoidingView</code></td><td>Empuja el contenido hacia arriba cuando el teclado está abierto (iOS).</td></tr>
+  <tr><td><code>Platform.OS === 'ios'</code></td><td>Detecta la plataforma para aplicar comportamiento específico.</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<!-- 10. STYLES -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="styles">🔟 <span class="file-path">src/styles/index.styles.ts</span> – Estilos globales</h2>
+
+<p><strong>Propósito:</strong> Concentrar los estilos reutilizables (container, botones, textos) en un solo archivo fuera del árbol de rutas.</p>
+
+<pre><code>import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+    padding: theme.spacing.lg,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.lg,
+  },
+  welcome: {
+    fontSize: 16,
+    color: theme.colors.text,
+    marginBottom: theme.spacing.md,
+  },
+  button: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    marginTop: theme.spacing.md,
+  },
+  buttonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});</code></pre>
+
+<p><strong>Nota:</strong> Este archivo está en <code>styles/</code> (no en <code>app/</code>) para que Expo Router no lo trate como una ruta. Así no necesita export default.</p>
+</div>
+
+<!-- ============================================================ -->
+<!-- 11. CONCEPTOS CLAVE -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="conceptos">🔬 Conceptos clave de React Native</h2>
+
+<h3>📦 Props vs State</h3>
+<table>
+  <tr><th>Props</th><th>State</th></tr>
+  <tr><td>Se pasan de padre a hijo</td><td>Se declara dentro del componente</td></tr>
+  <tr><td>NO se modifica dentro del componente</td><td>Se modifica con <code>setState</code></td></tr>
+  <tr><td>Define la apariencia/ comportamiento</td><td>Define los datos que cambian en el tiempo</td></tr>
+  <tr><td>Ejemplo: <code>ItemCard</code> recibe <code>title</code> como prop</td><td>Ejemplo: <code>useItemForm</code> tiene <code>title</code> como state</td></tr>
+</table>
+
+<h3>🎯 Estado derivado</h3>
+<p>Es una variable que se <strong>calcula a partir del estado</strong>, no se guarda con <code>useState</code>.</p>
+<pre><code>// ✅ BIEN: se deriva
+const titleError = title.trim().length < 3 ? 'Error' : '';
+const isValid = !titleError && !descriptionError;
+
+// ❌ MAL: duplica el estado
+const [titleError, setTitleError] = useState('');
+const [isValid, setIsValid] = useState(false);</code></pre>
+
+<h3>🪝 ¿Qué ventaja aporta el hook useItemForm?</h3>
+<ul>
+  <li><strong>Separa la lógica de la UI</strong>: la pantalla solo se preocupa de mostrar inputs y botones.</li>
+  <li><strong>Reutilizable</strong>: si mañana necesitás un formulario de edición, usás el mismo hook con valores iniciales.</li>
+  <li><strong>Testeable</strong>: podés probar el hook sin montar la pantalla.</li>
+  <li><strong>Mantenible</strong>: los cambios de validación se hacen en un solo lugar.</li>
+</ul>
+
+<h3>🧱 ¿Qué responsabilidad conserva FormScreen?</h3>
+<ul>
+  <li>Coordinación: llama a <code>createItem</code> cuando el hook dice que es válido.</li>
+  <li>Navegación: redirige a la lista después de guardar.</li>
+  <li>UI: organiza los inputs, botones y errores visualmente.</li>
+</ul>
+
+<h3>⚡ ¿Qué pasaría si toda la lógica quedara en form.tsx?</h3>
+<ul>
+  <li>El archivo sería mucho más largo y difícil de leer.</li>
+  <li>No se podría reutilizar la lógica en otra pantalla.</li>
+  <li>Sería más difícil testear la validación.</li>
+  <li>Violaría el principio de <strong>responsabilidad única</strong>.</li>
+</ul>
+</div>
+
+<!-- ============================================================ -->
+<!-- 12. PREGUNTAS DEL TP -->
+<!-- ============================================================ -->
+<div class="file-section">
+<h2 id="preguntas">📝 Preguntas obligatorias para entregar</h2>
+
+<h3>1. ¿Qué diferencia hay entre <code>props</code> y <code>state</code>?</h3>
+<p><strong>Props</strong> son datos que el componente padre le pasa al hijo. El hijo NO puede modificarlos. Ejemplo: <code>ItemCard</code> recibe <code>title</code> como prop.</p>
+<p><strong>State</strong> son datos internos del componente que pueden cambiar con <code>setState</code>. Ejemplo: en <code>useItemForm</code>, <code>title</code> es un state que cambia cuando el usuario escribe.</p>
+
+<h3>2. ¿Por qué <code>isValid</code> puede ser estado derivado y no necesita useState propio?</h3>
+<p>Porque <code>isValid</code> se puede calcular a partir de otros estados existentes (<code>titleError</code> y <code>descriptionError</code>). Si no hay errores, es válido; si hay errores, no es válido. Guardarlo como estado separado obligaría a sincronizarlo manualmente (más código, más bugs).</p>
+
+<h3>3. ¿Qué ventaja aporta el hook <code>useItemForm</code>?</h3>
+<ul>
+  <li>Encapsula toda la lógica del formulario en un solo lugar.</li>
+  <li>Separa la lógica de la UI (la pantalla solo renderiza).</li>
+  <li>Es reutilizable: se puede usar en creación y edición.</li>
+  <li>Es testeable: se puede probar sin montar la pantalla.</li>
+</ul>
+
+<h3>4. ¿Qué responsabilidad conserva FormScreen después del refactor?</h3>
+<ul>
+  <li>Organizar la UI (inputs, botones, textos de error).</li>
+  <li>Llamar a <code>createItem</code> cuando el formulario es válido.</li>
+  <li>Manejar la navegación (volver al listado).</li>
+</ul>
+
+<h3>5. ¿Qué pasaría si toda la lógica quedara en form.tsx?</h3>
+<ul>
+  <li>Código mezclado y difícil de leer.</li>
+  <li>Lógica no reutilizable.</li>
+  <li>Más difícil de testear.</li>
+  <li>Violación del principio de responsabilidad única.</li>
+</ul>
+</div>
+
+<!-- ============================================================ -->
+<!-- FIN -->
+<!-- ============================================================ -->
+<hr>
+<p class="note"><strong>Nota:</strong> Este documento resume TODO el proyecto AguaFressTP para el TP Clase 5. Está diseñado para imprimirse en A4 (Ctrl + P en el navegador).</p>
+
+</body>
+</html>
+
